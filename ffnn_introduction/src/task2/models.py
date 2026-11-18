@@ -1,6 +1,6 @@
 import klax
 import jax
-import jax.numpy as jnp
+
 import equinox as eqx
 from jax.nn.initializers import he_normal
 from jaxtyping import PRNGKeyArray
