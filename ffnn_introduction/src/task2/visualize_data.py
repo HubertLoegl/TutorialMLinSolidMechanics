@@ -1,28 +1,41 @@
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from data_import import read_data_from_file
 
-file = "biaxial"
-deformation, stress, energy_density = read_data_from_file(file)
 
-# case uniaxial
-unity =  np.broadcast_to(np.identity(deformation.shape[1]), deformation.shape)
-displacement = deformation - unity
-strain = 1/2 * (displacement + np.transpose(displacement, axes=(0, 2,1)))
+train_data_files = ("uniaxial", "biaxial")
+test_file = "biax_test"
 
-print(strain.shape)
+# select components to plot:
+components = [(0, 0), (1, 1), (2, 2), (0, 1)]
+test_data_path = f"../../../hyperelasticity/test/{test_file}.txt"
 
-for i in range(stress.shape[1]):
-    fig, ax = plt.subplots()
-    ax.scatter(strain[:,i,i], stress[:,i,i])
-    # ax.plot(strain[:,i,i], stress[:,i,i], marker="x", markevery=15)
-    ax.set_ylabel(r"stress in $\sigma$" +str(i+1)+str(i+1) + "-direction")
-    ax.set_xlabel(r"strain in $\epsilon$" +str(i+1)+str(i+1) + "-direction")
-    plt.savefig(f"images/{file}_stress_in_" + str(i) + ".png")
 
-fig, ax = plt.subplots()
-ax.plot(np.arange(energy_density.shape[0]), energy_density)
-ax.set_ylabel("Energy density")
-plt.savefig(f"images/{file}_energy_density.png")
+
+paths = tuple(f"../../../hyperelasticity/calibration/{f}.txt" for f in train_data_files) + (test_data_path,)
+names = ("uniaxial", "biaxial", "pure shear ", "test")
+
+
+# one subplot per component; use plt.subplots(len(components), 1) for stacked instead
+fig, axes = plt.subplots(1, len(components), figsize=(15, 4))
+
+for idx, path in enumerate(paths):
+    deformation, stress, energy_density = read_data_from_file(path, is_path=True)
+
+    # STRAIN COMPUTATION:
+    unity = np.broadcast_to(np.identity(deformation.shape[1]), deformation.shape)
+    displacement = deformation - unity
+    strain = 0.5 * (displacement + np.transpose(displacement, axes=(0, 2, 1)))
+
+    for k, (r, c) in enumerate(components):
+        axes[k].scatter(strain[:, r, c], stress[:, r, c],
+                        label=f"{names[idx]} " + rf"$\sigma {r + 1,c + 1}$")
+
+for ax, (r, c) in zip(axes, components):
+    ax.set_title(rf"$\sigma {r+1,c+1}$")
+    ax.set_xlabel(r"strain $\epsilon$")
+    ax.grid()
+    ax.legend()
+axes[0].set_ylabel(r"stress $\sigma$")
+
+plt.show()
