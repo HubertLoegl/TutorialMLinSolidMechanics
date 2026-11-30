@@ -25,3 +25,29 @@ class SobolevMSE(klax.Loss):
         y_p, dy_p = jax.vmap(model)(x)
         return (self.w_f * jnp.mean(jnp.square(y - y_p))
                 + self.w_g * jnp.mean(jnp.square(dy - dy_p)))
+
+
+
+class WeightedMSE(klax.Loss):
+    """Weighted MSE loss that accounts for different load path magnitudes.
+    
+    Uses per-sample weights to ensure load paths with smaller stress values
+    contribute equally to the loss function.
+    
+    The batch should be a tuple of (x, (y, weights)) where weights are per-sample.
+    This matches klax's expectation of a 2-tuple where the second element can be nested.
+    """
+    
+    def __call__(self, model, batch, batch_axis):
+        x, (y, weights) = batch
+        y_pred = jax.vmap(model)(x)
+        
+        # Calculate squared errors: shape (batch_size, output_dim)
+        squared_errors = jnp.square(y - y_pred)
+        
+        # Apply weights: reshape weights to (batch_size, 1) for proper broadcasting
+        # weights shape: (batch_size,) -> (batch_size, 1)
+        # squared_errors shape: (batch_size, output_dim)
+        # Result: (batch_size, output_dim)
+        weighted_errors = weights[:, jnp.newaxis] * squared_errors
+        return jnp.mean(weighted_errors)
