@@ -1,7 +1,9 @@
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from data_import import read_data_from_file
-
+font = {'size'   : 16}
+matplotlib.rc('font', **font)
 
 train_data_files = ("uniaxial", "biaxial")
 test_file = "biax_test"

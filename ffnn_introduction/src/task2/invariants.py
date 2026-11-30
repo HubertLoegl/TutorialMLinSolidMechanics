@@ -1,7 +1,5 @@
 import numpy as np
 import jax
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import jax.numpy as jnp
 from data_import import read_data_from_file
@@ -67,4 +65,4 @@ ax.plot(energy_density, label="reference")
 ax.plot(hyperelastic_potential, label="hyperelastic potential")
 ax.legend()
 plt.savefig("invariants.png")
-
+plt.show()
