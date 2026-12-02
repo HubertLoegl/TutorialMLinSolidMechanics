@@ -2,7 +2,7 @@ import numpy as np
 import jax
 import matplotlib.pyplot as plt
 import jax.numpy as jnp
-from data_import import read_data_from_file
+from data_import import read_data_from_file, INVARIANTS_DIR
 
 
 def calc_invariants(tensor:np.ndarray):
@@ -81,7 +81,7 @@ for i in range(n_rows):
 
 
 
-reference_path = f"../../../hyperelasticity/invariants/I_{file}.txt"
+reference_path = INVARIANTS_DIR / f"I_{file}.txt"
 
 with open(reference_path, 'r') as f:
     reference_data = np.loadtxt(f, delimiter=' ')

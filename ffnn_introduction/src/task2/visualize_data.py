@@ -1,7 +1,7 @@
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
-from data_import import read_data_from_file
+from data_import import read_data_from_file, CALIBRATION_DIR, TEST_DIR
 font = {'size'   : 16}
 matplotlib.rc('font', **font)
 
@@ -10,11 +10,11 @@ test_file = "biax_test"
 
 # select components to plot:
 components = [(0, 0), (1, 1), (2, 2), (0, 1)]
-test_data_path = f"../../../hyperelasticity/test/{test_file}.txt"
+test_data_path = TEST_DIR / f"{test_file}.txt"
 
 
 
-paths = tuple(f"../../../hyperelasticity/calibration/{f}.txt" for f in train_data_files) + (test_data_path,)
+paths = tuple(CALIBRATION_DIR / f"{f}.txt" for f in train_data_files) + (test_data_path,)
 names = ("uniaxial", "biaxial", "pure shear ", "test")
 
 

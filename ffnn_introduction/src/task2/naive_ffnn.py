@@ -7,7 +7,7 @@ import datetime
 import klax
 import matplotlib
 import matplotlib.pyplot as plt
-from data_import import read_data_from_file
+from data_import import read_data_from_file, TEST_DIR, IMAGES_DIR
 from tmlsm.losses import MSE, WeightedMSE
 import numpy as np
 
@@ -186,7 +186,7 @@ for idx, file in enumerate(load_path_files):
             ax.set_ylabel(r"stress in $\sigma$" + str(i+1) + str(j+1) + "-direction")
             ax.set_title(f"{file} - {str(i) + str(j)}")
             ax.legend()
-            plt.savefig(f"images/naive_ffnn/interpolation_{"weighted_" if load_path_weighting else ""}{file}_stress_in_{i+1}{j+1}.png",
+            plt.savefig(IMAGES_DIR / "naive_ffnn" / f"interpolation_{"weighted_" if load_path_weighting else ""}{file}_stress_in_{i+1}{j+1}.png",
                         bbox_inches='tight',
                         dpi=300,  # Higher resolution
                         transparent=False  # White background
@@ -205,7 +205,7 @@ all_test_stress_data = []
 all_test_cauchy_green = []
 
 for file in files:
-    test_data_path = f"../../../hyperelasticity/test/{file}_test.txt"
+    test_data_path = TEST_DIR / f"{file}_test.txt"
     test_deformation, test_pk_stress, _ = read_data_from_file(test_data_path, is_path=True)
     all_test_stress_data.append(test_pk_stress)
 
@@ -250,7 +250,7 @@ for idx, file in enumerate(files):
             ax.set_ylabel(r"stress in $\sigma$" + str(i + 1) + str(j + 1) + "-direction")
             ax.set_title(f"{file} - {str(i) + str(j)}")
             ax.legend()
-            plt.savefig(f"images/naive_ffnn/test_data_{"weighted_" if load_path_weighting else ""}{file}_stress_in_{i+1}{j+1}.png",
+            plt.savefig(IMAGES_DIR / "naive_ffnn" / f"test_data_{"weighted_" if load_path_weighting else ""}{file}_stress_in_{i+1}{j+1}.png",
                         bbox_inches='tight',
                         dpi=300,  # Higher resolution
                         transparent=False  # White background

@@ -1,12 +1,22 @@
+from pathlib import Path
+
 import numpy as np
 
-def read_data_from_file(filename= str, is_path = False ) -> np.ndarray:
+# Paths relative to this file -> independent of the current working directory
+TASK_DIR = Path(__file__).resolve().parent
+DATA_DIR = TASK_DIR.parents[2] / "hyperelasticity"
+CALIBRATION_DIR = DATA_DIR / "calibration"
+TEST_DIR = DATA_DIR / "test"
+INVARIANTS_DIR = DATA_DIR / "invariants"
+IMAGES_DIR = TASK_DIR / "images"
+
+def read_data_from_file(filename: str | Path, is_path: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if filename == "" or filename is None:
         raise ValueError("Filename cannot be empty")
     if is_path:
-        path = filename
+        path = Path(filename)
     else:
-        path = f"../../../hyperelasticity/calibration/{filename}.txt"
+        path = CALIBRATION_DIR / f"{filename}.txt"
 
 
     with open(path, "r") as f:
