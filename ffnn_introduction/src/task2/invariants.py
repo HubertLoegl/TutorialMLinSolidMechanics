@@ -5,6 +5,18 @@ import jax.numpy as jnp
 from data_import import read_data_from_file
 
 
+def calc_invariants(tensor:np.ndarray):
+    tensor = tensor.reshape((3,3))
+    C = tensor.T @ tensor
+    G_ti = jnp.diag(jnp.array([4, 0.5, 0.5]))
+
+    inv_1 = jnp.trace(C)
+    inv_2 = jnp.linalg.det(tensor)
+    inv_3 = jnp.linalg.det(C)
+    inv_4 = jnp.trace(C @ G_ti)
+    inv_5 = jnp.trace(inv_3 * jnp.linalg.inv(C.T) @ G_ti)
+    return inv_1, inv_2, inv_3, inv_4, inv_5
+
 def compute_hyperelastic_potential(tensor: np.ndarray, output_invs = False):
     """Computes the invariants I1 - I5 for a single given 3x3 deformation gradient tensor."""
     assert tensor.shape == (3, 3)
@@ -24,6 +36,28 @@ def compute_hyperelastic_potential(tensor: np.ndarray, output_invs = False):
         return pot, inv_1, inv_2, inv_3, inv_4, inv_5
     else:
         return pot
+
+def bulk_compute_invariants(deformation_grad_data: np.ndarray):
+    num_entries = deformation_grad_data.shape[0]
+    C = np.einsum('...ji,...jk->...ik', deformation_grad_data, deformation_grad_data.transpose(0, 2, 1))
+    G_ti = np.diag(np.array([4, 0.5, 0.5]))
+    inv1 = np.linalg.trace(C)
+    inv_J = np.zeros(num_entries)
+    inv3 = np.zeros(num_entries)
+    inv4 = np.empty(num_entries)
+    inv5 = np.zeros(num_entries)
+    for idx in range(num_entries):
+        inv_J[idx] = jnp.linalg.det(deformation_grad_data[idx])
+        inv3[idx] = jnp.linalg.det(C[idx])
+        inv4[idx] = jnp.trace(C[idx] @ G_ti)
+        inv5[idx] = jnp.trace(inv3[idx] * jnp.linalg.inv(np.transpose(C[idx])) @ G_ti)
+
+
+    pot = 8 * inv1 + 10 *inv_J**2 - 56 * jnp.log(inv_J) + 0.2 *(inv4**2 + inv5**2) - 44
+
+    return inv1, inv_J, inv3, inv4, inv5, pot
+
+
 
 
 file = "biaxial"
