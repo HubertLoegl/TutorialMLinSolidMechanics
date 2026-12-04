@@ -39,27 +39,6 @@ model = Sobolev(PANN(nodes_per_layer, number_hidden_layers, activation_fct, key=
 # ============================================================================
 
 file = ("uniaxial", "biaxial", "pure_shear")
-# all_inv1 = []
-# all_inv2 = []
-# all_inv3 = []
-# all_inv4 = []
-# all_inv5 = []
-# all_pot = []
-# all_stress = []
-# for f in file:
-#     deformation_grad, stress, energy_density = read_data_from_file(f)
-#
-#     inv1, inv2, inv3, inv4, inv5, pot = bulk_compute_invariants(deformation_grad)
-#     all_inv1.append(jnp.asarray(inv1))
-#     all_inv2.append(jnp.asarray(inv2))
-#     all_inv3.append(jnp.asarray(inv3))
-#     all_inv4.append(jnp.asarray(inv4))
-#     all_inv5.append(jnp.asarray(inv5))
-#     all_pot.append(jnp.asarray(pot))
-#     all_stress.append(jnp.asarray(stress))
-#
-#
-# input_data = jnp.stack((all_inv1, all_inv3, -1*jnp.array(all_inv3), all_inv4, all_inv5))
 
 all_deformation_grad = []
 all_stress = []
@@ -103,63 +82,48 @@ model = klax.finalize(model)
 
 # Evaluate model interpolation for each load path
 components = [(0,0), (0,1), (0,2), (1,0), (1,1), (1,2), (2,0), (2,1), (2,2)]
+components = [(0,0), (0,1), (0,2), (1,0), (1,1), (1,2)]
 
-fig, axes = plt.subplots(3,3,figsize=(16,14), squeeze=False)
+colors_calibration = ["#56B4E9",  "#009E73",  "#FFB558"]
+colors_test = ["#0072B2", "#0B4F4A", "#D55E00"]
+marker_size = 12
+marker = ["o", "^"]
+take_every = 4
+
+fig, axes = plt.subplots(2,3,figsize=(16,14), squeeze=False,constrained_layout=True)
 
 for idx,f in enumerate(file):
     model_energy_density, model_stress = jax.vmap(model)(all_deformation_grad[idx])
 
-    for i in range(3):
+    for i in range(2):
         for j in range(3):
             ax = axes[i,j]
             ax.scatter(
-                all_deformation_grad[idx][:, i],
-                all_stress[idx][:,i],
+                all_deformation_grad[idx][:, i][::take_every],
+                all_stress[idx][:,i][::take_every],
                 label=f"{f}-calibration",
-                s=6,
-                marker="s"
+                s=marker_size,
+                marker=marker[0],
+                color = colors_calibration[idx]
             )
             ax.scatter(
-                all_deformation_grad[idx][:, i],
-                model_stress[:, i],
+                all_deformation_grad[idx][:, i][::take_every],
+                model_stress[:, i][::take_every],
                 label=f"{f}-model",
-                s=6,
-                marker="."
+                s=marker_size,
+                marker=marker[1],
+                facecolors='none',
+                color=colors_test[idx]
             )
             ax.set_xlabel(r"strain in $\epsilon$" + str(components[i]) + "-direction")
             ax.set_ylabel(r"stress in $\sigma$"  + str(components[i]) + "-direction")
-            # ax.set_title(f"{str(components[])}")
+            ax.set_title(f"{str(components[i*3 + j])}")
             ax.legend()
 
-plt.show()
-# for idx, file in enumerate(file):
-#     model_energy_density, model_stress = jax.vmap(model)(all_deformation_grad[idx])
-#
-#     for i in range(all_stress[idx].shape[1]):
-#         fig, ax = plt.subplots()
-#         ax.scatter(
-#             all_deformation_grad[idx][:, i],
-#             all_stress[idx][:,i],
-#             label="calibration data",
-#             s=6,
-#             marker="s"
-#         )
-#         ax.scatter(
-#             all_deformation_grad[idx][:, i],
-#             model_stress[:,i],
-#             label="model data",
-#             s=6,
-#             marker="."
-#         )
-#         ax.set_xlabel(r"strain in $\epsilon$" + str(components[i]) + "-direction")
-#         ax.set_ylabel(r"stress in $\sigma$"  + str(components[i]) + "-direction")
-#         ax.set_title(f"{file} - { str(components[i])}")
-#         ax.legend()
-        # plt.savefig(
-        #     f"images/naive_ffnn/interpolation_{"weighted_" if load_path_weighting else ""}{file}_stress_in_{i + 1}{j + 1}.png",
-        #     bbox_inches='tight',
-        #     dpi=300,  # Higher resolution
-        #     transparent=False  # White background
-        #     )
-        # plt.close()
+# ============================================================================
+# Evaluation on Test Data
+# ============================================================================
+
+
+
 plt.show()
