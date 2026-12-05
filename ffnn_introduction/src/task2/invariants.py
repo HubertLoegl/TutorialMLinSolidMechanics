@@ -58,45 +58,45 @@ def bulk_compute_invariants(deformation_grad_data: np.ndarray):
     return inv1, inv_J, inv3, inv4, inv5, pot
 
 
+if __name__=="__main__":
+
+    file = "biaxial"
+    deformation_grad, stress, energy_density = read_data_from_file(file)
+
+    n_rows = deformation_grad.shape[0]
+    matrix_size = deformation_grad.shape[1:]
+
+    invariants = np.zeros(shape=(n_rows, 5), dtype=float)
+    hyperelastic_potential = np.zeros(shape=n_rows, dtype=float)
+    piola_kirchhoff = np.zeros(shape=(n_rows, 3, 3), dtype=float)
+
+    piola_kirchhoff_fun = jax.grad(compute_hyperelastic_potential)
 
 
-file = "biaxial"
-deformation_grad, stress, energy_density = read_data_from_file(file)
-
-n_rows = deformation_grad.shape[0]
-matrix_size = deformation_grad.shape[1:]
-
-invariants = np.zeros(shape=(n_rows, 5), dtype=float)
-hyperelastic_potential = np.zeros(shape=n_rows, dtype=float)
-piola_kirchhoff = np.zeros(shape=(n_rows, 3, 3), dtype=float)
-
-piola_kirchhoff_fun = jax.grad(compute_hyperelastic_potential)
-
-
-for i in range(n_rows):
-    hyperelastic_potential[i], invariants[i, 0], invariants[i, 1], invariants[i, 2], invariants[i, 3], invariants[i, 4] \
-        = compute_hyperelastic_potential(deformation_grad[i], output_invs=True)
-    piola_kirchhoff[i] = piola_kirchhoff_fun(deformation_grad[i])
+    for i in range(n_rows):
+        hyperelastic_potential[i], invariants[i, 0], invariants[i, 1], invariants[i, 2], invariants[i, 3], invariants[i, 4] \
+            = compute_hyperelastic_potential(deformation_grad[i], output_invs=True)
+        piola_kirchhoff[i] = piola_kirchhoff_fun(deformation_grad[i])
 
 
 
 
-reference_path = INVARIANTS_DIR / f"I_{file}.txt"
+    reference_path = INVARIANTS_DIR / f"I_{file}.txt"
 
-with open(reference_path, 'r') as f:
-    reference_data = np.loadtxt(f, delimiter=' ')
+    with open(reference_path, 'r') as f:
+        reference_data = np.loadtxt(f, delimiter=' ')
 
-atol = 1e-5
-np.testing.assert_allclose(invariants[:, 0], reference_data[:, 0], atol=atol) # I_1
-np.testing.assert_allclose(invariants[:, 1], reference_data[:, 1], atol=atol) # J
-np.testing.assert_allclose(invariants[:, 3], reference_data[:, 2], atol=atol) # I_4
-np.testing.assert_allclose(invariants[:, 4], reference_data[:, 3], atol=atol) # I_5
+    atol = 1e-5
+    np.testing.assert_allclose(invariants[:, 0], reference_data[:, 0], atol=atol) # I_1
+    np.testing.assert_allclose(invariants[:, 1], reference_data[:, 1], atol=atol) # J
+    np.testing.assert_allclose(invariants[:, 3], reference_data[:, 2], atol=atol) # I_4
+    np.testing.assert_allclose(invariants[:, 4], reference_data[:, 3], atol=atol) # I_5
 
-np.testing.assert_allclose(piola_kirchhoff, stress, atol=10*atol)
+    np.testing.assert_allclose(piola_kirchhoff, stress, atol=10*atol)
 
-fig, ax = plt.subplots()
-ax.plot(energy_density, label="reference")
-ax.plot(hyperelastic_potential, label="hyperelastic potential")
-ax.legend()
-plt.savefig("invariants.png")
-plt.show()
+    fig, ax = plt.subplots()
+    ax.plot(energy_density, label="reference")
+    ax.plot(hyperelastic_potential, label="hyperelastic potential")
+    ax.legend()
+    plt.savefig("invariants.png")
+    plt.show()

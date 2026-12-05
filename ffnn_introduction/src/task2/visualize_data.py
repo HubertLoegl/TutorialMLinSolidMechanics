@@ -2,20 +2,23 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from data_import import read_data_from_file, CALIBRATION_DIR, TEST_DIR
-font = {'size'   : 16}
+font = {'size'   : 8}
 matplotlib.rc('font', **font)
 
 train_data_files = ("uniaxial", "biaxial")
+train_data_files = ("uniaxial", "biaxial", "pure_shear")
 test_file = "biax_test"
+test_file = "mixed_test"
 
 # select components to plot:
-components = [(0, 0), (1, 1), (2, 2), (0, 1)]
+components = [(0, 0), (1, 1), (2, 2), (0, 1), ]
 test_data_path = TEST_DIR / f"{test_file}.txt"
 
 
 
 paths = tuple(CALIBRATION_DIR / f"{f}.txt" for f in train_data_files) + (test_data_path,)
-names = ("uniaxial", "biaxial", "pure shear ", "test")
+names = ("uniaxial", "biaxial", "test")
+names = ("uniaxial", "biaxial", "pure_shear", "test")
 
 
 # one subplot per component; use plt.subplots(len(components), 1) for stacked instead

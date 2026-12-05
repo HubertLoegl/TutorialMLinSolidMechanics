@@ -7,45 +7,13 @@ import datetime
 import klax
 import matplotlib
 import matplotlib.pyplot as plt
-from data_import import read_data_from_file, TEST_DIR, IMAGES_DIR
+from data_import import read_data_from_file, TEST_DIR, IMAGES_DIR, calculate_load_path_weights
 from tmlsm.losses import MSE, WeightedMSE
 import numpy as np
 
-font = {'size'   : 22}
+font = {'size'   : 8}
 matplotlib.rc('font', **font)
 
-# ============================================================================
-# Weighting Strategy Implementation
-# ============================================================================
-
-def calculate_load_path_weights(stress_data_list):
-    """
-    Calculate L² norm weights for multiple load paths.
-    
-    Args:
-        stress_data_list: List of stress tensors (each of shape [n_samples, 3, 3])
-        
-    Returns:
-        List of weights (1/w) for each load path, where:
-        w = (1/#(D)) * Σ ||P^j||  (Frobenius norm)
-        """
-    weights = []
-    for stress in stress_data_list:
-        # stress shape: [n_samples, 3, 3]
-        n_elements = stress.shape[0]
-        
-        # Calculate Frobenius norm for each stress tensor
-        # ||P^j|| = sqrt(sum of squares of all elements)
-        frobenius_norms = jnp.sqrt(jnp.sum(jnp.square(stress), axis=(1, 2)))
-        
-        # w = (1/#(D)) * Σ ||P^j||
-        w = jnp.sum(frobenius_norms) / n_elements
-        
-        # Use inverse as weight
-        weight = 1.0 / w
-        weights.append(weight)
-    
-    return weights
 
 
 # ============================================================================
@@ -60,7 +28,7 @@ activation_fct = jax.nn.softplus
 batch_size = 32
 number_training_steps = 50_000
 
-load_path_weighting = False
+load_path_weighting = True
 
 # model key
 key = jrandom.PRNGKey(time.time_ns())

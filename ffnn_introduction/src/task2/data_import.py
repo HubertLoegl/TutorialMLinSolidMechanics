@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import jax.numpy as jnp
 import numpy as np
 
 # Paths relative to this file -> independent of the current working directory
@@ -33,3 +33,47 @@ def read_data_from_file(filename: str | Path, is_path: bool = False) -> tuple[np
             energy_density[i] = float(W)
 
     return deformation, stress, energy_density
+
+
+# ============================================================================
+# Weighting Strategy Implementation
+# ============================================================================
+
+def calculate_load_path_weights(stress_data):
+    """
+    Calculate L² norm weights for one or more load paths.
+
+    Args:
+        stress_data: a single stress array of shape (n, 3, 3) for one load path,
+                     or a list of such arrays (one per load path)
+
+    Returns:
+        List of weights (1/w), one per load path, where:
+        w = (1/#(D)) * Σ ||P^j||  (Frobenius norm)
+        A single (n, 3, 3) input therefore returns a list with one weight.
+        """
+    # A single load path passed directly as an array has ndim == 3 -> wrap it in a list
+    if hasattr(stress_data, "ndim") and stress_data.ndim == 3:
+        stress_data = [stress_data]
+
+    weights = []
+    for stress in stress_data:
+        stress = jnp.asarray(stress)
+        if stress.ndim != 3 or stress.shape[1:] != (3, 3):
+            raise ValueError(f"Each load path must have shape (n, 3, 3), got {tuple(stress.shape)}")
+
+        # stress shape: [n_samples, 3, 3]
+        n_elements = stress.shape[0]
+
+        # Calculate Frobenius norm for each stress tensor
+        # ||P^j|| = sqrt(sum of squares of all elements)
+        frobenius_norms = jnp.sqrt(jnp.sum(jnp.square(stress), axis=(1, 2)))
+
+        # w = (1/#(D)) * Σ ||P^j||
+        w = jnp.sum(frobenius_norms) / n_elements
+
+        # Use inverse as weight
+        weight = 1.0 / w
+        weights.append(weight)
+
+    return weights
