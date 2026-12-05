@@ -74,9 +74,9 @@ sample_weights_combined = jnp.concatenate(sample_weights, axis=0)
 # ============================================================================
 # Create input data, output data and output gradient data
 # ============================================================================
-input_data = jnp.asarray(jnp.concat((all_deformation_grad[0], all_deformation_grad[1], all_deformation_grad[2])))
-output_data = jnp.asarray(jnp.concat((all_energy_density[0], all_energy_density[1], all_energy_density[2])))
-output_grad = jnp.asarray(jnp.concat((all_stress[0], all_stress[1], all_stress[2])))
+input_data = jnp.asarray(jnp.concatenate(all_deformation_grad, axis=0))
+output_data = jnp.asarray(jnp.concat(all_energy_density, axis=0))
+output_grad = jnp.asarray(jnp.concat(all_stress, axis=0))
 
 t1 = datetime.datetime.now()
 print(f"\nStarting training at: {t1}")
@@ -205,7 +205,7 @@ for idx,f in enumerate(test_files):
 
     # compare strain energy density
     axes_test_energy[idx].plot(model_energy_density, label=f"{f}-model", color=colors_test[idx])
-    axes_test_energy[idx].plot(all_energy_density[idx], label=f"{f}-expected", color=colors_calibration[idx])
+    axes_test_energy[idx].plot(all_test_energy_density[idx], label=f"{f}-expected", color=colors_calibration[idx])
     axes_test_energy[idx].legend()
     axes_test_energy[idx].set_xlabel("Strain energy density")
     axes_test_energy[idx].set_title(f"{f}-case")
