@@ -1,15 +1,21 @@
-from models import FFNN
+import datetime
+import time
+
 import jax
 import jax.numpy as jnp
 import jax.random as jrandom
-import time
-import datetime
 import klax
 import matplotlib
 import matplotlib.pyplot as plt
-from data_import import read_data_from_file, TEST_DIR, IMAGES_DIR, calculate_load_path_weights
-from tmlsm.losses import MSE, WeightedMSE
-import numpy as np
+from data_import import (
+    IMAGES_DIR,
+    TEST_DIR,
+    calculate_load_path_weights,
+    read_data_from_file,
+)
+from models import FFNN
+
+from tmlsm.losses import WeightedMSE
 
 font = {'size'   : 8}
 matplotlib.rc('font', **font)

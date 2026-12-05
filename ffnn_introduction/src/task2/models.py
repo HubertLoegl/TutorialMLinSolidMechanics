@@ -1,11 +1,12 @@
-import klax
-import jax
+from collections.abc import Callable
 
 import equinox as eqx
+import jax
+import klax
+from invariants import calc_invariants
 from jax.nn.initializers import he_normal
 from jaxtyping import PRNGKeyArray
-from typing import Callable
-from invariants import calc_invariants
+
 
 class FFNN(eqx.Module):
     """A custom trainable `equinox.Module`."""

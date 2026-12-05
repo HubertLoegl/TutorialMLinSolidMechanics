@@ -1,8 +1,8 @@
-import numpy as np
 import jax
-import matplotlib.pyplot as plt
 import jax.numpy as jnp
-from data_import import read_data_from_file, INVARIANTS_DIR
+import matplotlib.pyplot as plt
+import numpy as np
+from data_import import INVARIANTS_DIR, read_data_from_file
 
 
 def calc_invariants(tensor:np.ndarray):

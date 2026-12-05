@@ -1,18 +1,15 @@
-from models import PANN, Sobolev
-from tmlsm.losses import WeightedSobolevMSE
-from data_import import read_data_from_file, TEST_DIR, calculate_load_path_weights
+import datetime
+import time
 
 import jax
 import jax.numpy as jnp
 import jax.random as jrandom
-import time
-import datetime
 import klax
-import matplotlib
 import matplotlib.pyplot as plt
+from data_import import TEST_DIR, calculate_load_path_weights, read_data_from_file
+from models import PANN, Sobolev
 
-
-
+from tmlsm.losses import WeightedSobolevMSE
 
 # ============================================================================
 # Model Parameters
@@ -140,7 +137,7 @@ for idx,f in enumerate(file):
             )
             ax.set_xlabel(r"strain $\epsilon$")
             ax.set_ylabel(r"stress $\sigma$")
-            ax.set_title(f"{str(components[i*3 + j])}")
+            ax.set_title(f"{components[i*3 + j]!s}")
             ax.legend()
 
     # compare strain energy density
@@ -200,7 +197,7 @@ for idx,f in enumerate(test_files):
             )
             ax.set_xlabel(r"strain $\epsilon$")
             ax.set_ylabel(r"stress $\sigma$")
-            ax.set_title(f"{str(components[i*3 + j])}")
+            ax.set_title(f"{components[i*3 + j]!s}")
             ax.legend()
 
     # compare strain energy density

@@ -1,12 +1,13 @@
 """Model implementations."""
 
-from typing import Callable, Literal
+from collections.abc import Callable
+from typing import Literal
 
 import equinox as eqx
 import jax
+import klax
 from jax.nn.initializers import he_normal
 from jaxtyping import PRNGKeyArray
-import klax
 
 InFeatures = int | Literal["scalar"]
 

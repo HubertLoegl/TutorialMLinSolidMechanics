@@ -1,7 +1,8 @@
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
-from data_import import read_data_from_file, CALIBRATION_DIR, TEST_DIR
+from data_import import CALIBRATION_DIR, TEST_DIR, read_data_from_file
+
 font = {'size'   : 8}
 matplotlib.rc('font', **font)
 
