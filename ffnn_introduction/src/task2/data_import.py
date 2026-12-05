@@ -6,6 +6,7 @@ import numpy as np
 TASK_DIR = Path(__file__).resolve().parent
 DATA_DIR = TASK_DIR.parents[2] / "hyperelasticity"
 CALIBRATION_DIR = DATA_DIR / "calibration"
+CONCENTRIC_DIR = DATA_DIR / "concentric"
 TEST_DIR = DATA_DIR / "test"
 INVARIANTS_DIR = DATA_DIR / "invariants"
 IMAGES_DIR = TASK_DIR / "images"
@@ -44,13 +45,13 @@ def calculate_load_path_weights(stress_data):
     Calculate L² norm weights for one or more load paths.
 
     Args:
-        stress_data: a single stress array of shape (n, 3, 3) for one load path,
+        stress_data: a single stress array of shape (number_calibration_files, 3, 3) for one load path,
                      or a list of such arrays (one per load path)
 
     Returns:
         List of weights (1/w), one per load path, where:
         w = (1/#(D)) * Σ ||P^j||  (Frobenius norm)
-        A single (n, 3, 3) input therefore returns a list with one weight.
+        A single (number_calibration_files, 3, 3) input therefore returns a list with one weight.
         """
     # A single load path passed directly as an array has ndim == 3 -> wrap it in a list
     if hasattr(stress_data, "ndim") and stress_data.ndim == 3:
@@ -60,7 +61,7 @@ def calculate_load_path_weights(stress_data):
     for stress in stress_data:
         stress = jnp.asarray(stress)
         if stress.ndim != 3 or stress.shape[1:] != (3, 3):
-            raise ValueError(f"Each load path must have shape (n, 3, 3), got {tuple(stress.shape)}")
+            raise ValueError(f"Each load path must have shape (number_calibration_files, 3, 3), got {tuple(stress.shape)}")
 
         # stress shape: [n_samples, 3, 3]
         n_elements = stress.shape[0]
@@ -77,3 +78,24 @@ def calculate_load_path_weights(stress_data):
         weights.append(weight)
 
     return weights
+
+
+def read_concentric_data(filename: str | Path, is_path: bool = False) -> np.ndarray:
+    if filename == "" or filename is None:
+        raise ValueError("Filename cannot be empty")
+    if is_path:
+        path = Path(filename)
+    else:
+        path = CONCENTRIC_DIR / f"{filename}.txt"
+
+    with open(path, "r") as f:
+        num_lines = sum(1 for _ in f)
+
+    deformation_grad = np.empty(shape=(num_lines,3,3), dtype=np.float64)
+
+    with open(path, "r") as file:
+        for i, line in enumerate(file):
+            F11, F12, F13, F21, F22, F23, F31, F32, F33 = line.split(" ")
+            deformation_grad[i] = np.array([[F11, F12, F13], [F21, F22, F23], [F31, F32, F33]], dtype=np.float64)
+
+    return deformation_grad
