@@ -22,9 +22,21 @@ class SobolevMSE(klax.Loss):
 
     def __call__(self, model, batch, batch_axis):
         x, (y, dy) = batch
+        return self._loss(model, x, y, dy, weights=None)
+
+    def _loss(self, model, x, y, dy, weights):
         y_p, dy_p = jax.vmap(model)(x)
-        return (self.w_f * jnp.mean(jnp.square(y - y_p))
-                + self.w_g * jnp.mean(jnp.square(dy - dy_p)))
+        if weights is None:
+            weights = jnp.ones(y.shape[0])
+        weights = weights[:,jnp.newaxis]
+        return (self.w_f * jnp.mean(weights * jnp.square(y - y_p))
+                + self.w_g * jnp.mean(weights * jnp.square(dy - dy_p)))
+
+
+class WeightedSobolevMSE(SobolevMSE):
+    def __call__(self, model, batch, batch_axis):
+        x, (y, dy, weights) = batch
+        return self._loss(model, x, y, dy, weights=weights)
 
 
 
