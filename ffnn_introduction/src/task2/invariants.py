@@ -73,8 +73,10 @@ def calc_metamaterial_invariants(tensor:np.ndarray):
     I = jnp.identity(3)
     G = jnp.einsum('ai,bi,ci,di->abcd', I, I, I, I)
 
-    inv_7= _double_contraction(C, G, C)
-    inv_11 = _double_contraction(cof, G, cof)
+    # inv_7= _double_contraction(C, G, C)
+    # inv_11 = _double_contraction(cof, G, cof)
+    inv_7 = jnp.sum(jnp.diag(C) ** 2)
+    inv_11 = jnp.sum(jnp.diag(cof) ** 2)
     return inv_1, inv_2, J, inv_7, inv_11
 
 if __name__=="__main__":
