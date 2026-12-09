@@ -61,8 +61,14 @@ def _double_contraction(A, G, B):
     # A : G : B  (A_ij G_ijkl B_kl)
     return np.einsum('ij,ijkl,kl->', A, G, B)
 
-def calc_metamaterial_invariants(tensor:np.ndarray):
+def calc_polyconvex_invariants(tensor:np.ndarray):
     tensor = tensor.reshape((3,3))
+    J = jnp.linalg.det(tensor)
+    cof_F = (J * jnp.linalg.inv(tensor.T)).reshape(9)
+    return cof_F, J
+
+def calc_metamaterial_invariants(tensor:np.ndarray):
+    tensor = tensor.reshape((3, 3))
     C = tensor.T @ tensor
     inv_1 = jnp.trace(C)
     J = jnp.linalg.det(tensor)

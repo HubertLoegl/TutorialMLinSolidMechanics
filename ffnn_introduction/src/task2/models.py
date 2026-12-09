@@ -3,7 +3,7 @@ from collections.abc import Callable
 import equinox as eqx
 import jax
 import klax
-from invariants import calc_invariants, calc_metamaterial_invariants
+from invariants import calc_invariants, calc_metamaterial_invariants, calc_polyconvex_invariants
 from jax.nn.initializers import he_normal
 from jaxtyping import PRNGKeyArray
 
@@ -51,6 +51,8 @@ class PANN(eqx.Module):
             in_features = 6
         elif self.inv_set == "default":
             in_features = 5
+        elif self.inv_set == "deformation grad":
+            in_features = 19
         else:
             raise ValueError("Invalid invariant set")
         out_features = "scalar"
@@ -75,6 +77,9 @@ class PANN(eqx.Module):
         elif self.inv_set == "default":
             inv1, inv2, inv3, inv4, inv5 = calc_invariants(x)
             x = jax.numpy.asarray([inv1, inv2, -inv2, inv4, inv5])
+        elif self.inv_set == "deformation grad":
+            cof_F, det_F = calc_polyconvex_invariants(x)
+            x = jax.numpy.concatenate([x.reshape(9), cof_F.reshape(9), det_F.reshape(1)], axis=-1)
         else:
             raise ValueError("Invalid invariant set")
 
