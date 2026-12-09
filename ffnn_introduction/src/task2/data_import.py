@@ -6,6 +6,7 @@ import numpy as np
 # Paths relative to this file -> independent of the current working directory
 TASK_DIR = Path(__file__).resolve().parent
 DATA_DIR = TASK_DIR.parents[2] / "hyperelasticity"
+METAMATERIAL_DIR = TASK_DIR.parents[2] / "soft_beam_lattice_metamaterials" / "data"
 CALIBRATION_DIR = DATA_DIR / "calibration"
 CONCENTRIC_DIR = DATA_DIR / "concentric"
 TEST_DIR = DATA_DIR / "test"
@@ -100,3 +101,19 @@ def read_concentric_data(filename: str | Path, is_path: bool = False) -> np.ndar
             deformation_grad[i] = np.array([[F11, F12, F13], [F21, F22, F23], [F31, F32, F33]], dtype=np.float64)
 
     return deformation_grad
+
+
+def read_metamaterial_data(filename: str | Path, is_path: bool = False):
+    if filename == "" or filename is None:
+        raise ValueError("Filename cannot be empty")
+    if is_path:
+        path = Path(filename)
+    else:
+        path = METAMATERIAL_DIR / f"{filename}.txt"
+
+    data = np.loadtxt(path)
+    deformation_grad = data[:,0:9].reshape([-1,3,3])
+    stress = data[:,9:18].reshape([-1,3,3])
+    energy_density = data[:,18]
+
+    return deformation_grad, stress, energy_density
