@@ -57,6 +57,25 @@ def bulk_compute_invariants(deformation_grad_data: np.ndarray):
 
     return inv1, inv_J, inv3, inv4, inv5, pot
 
+def _double_contraction(A, G, B):
+    # A : G : B  (A_ij G_ijkl B_kl)
+    return np.einsum('ij,ijkl,kl->', A, G, B)
+
+def calc_metamaterial_invariants(tensor:np.ndarray):
+    tensor = tensor.reshape((3,3))
+    C = tensor.T @ tensor
+    inv_1 = jnp.trace(C)
+    J = jnp.linalg.det(tensor)
+    inv_3 = jnp.linalg.det(C)
+
+    cof = inv_3 * jnp.linalg.inv(C.T)
+    inv_2 = jnp.trace(cof)
+    I = jnp.identity(3)
+    G = jnp.einsum('ai,bi,ci,di->abcd', I, I, I, I)
+
+    inv_7= _double_contraction(C, G, C)
+    inv_11 = _double_contraction(cof, G, cof)
+    return inv_1, inv_2, J, inv_7, inv_11
 
 if __name__=="__main__":
 
