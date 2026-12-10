@@ -19,21 +19,18 @@ def evaluate_model_objectivity(model, observers, test_data):
         observers: list of observers (3x3 rotation matrices)
         test_data: test data (X)
     """
-    err_y = jnp.empty(len(observers))
-    err_dy = jnp.empty(len(observers))
-    for idx, observer in enumerate(observers):
-        observer = observer
-        # observer = observer[:, jnp.newaxis]
-        x = test_data
-        q_x= (observer @ x.reshape(-1, 3,3) ).reshape(-1,9)
+    x = test_data
+    model_y, model_dy = jax.vmap(model)(x)
 
+    def check_observer(observer):
+        q_x = (observer @ x.reshape(-1, 3, 3)).reshape(-1, 9)
         model_qy, model_qdy = jax.vmap(model)(q_x)
-        model_y, model_dy = jax.vmap(model)(x)
+        rotated_stress = (observer @ model_dy.reshape(-1, 3, 3)).reshape(-1, 9)
+        err_y = jnp.mean((model_y - model_qy) ** 2)
+        err_dy = jnp.mean((rotated_stress - model_qdy) ** 2)
+        return err_y, err_dy
 
-        rotated_stress = (observer @ model_qdy.reshape(-1,3,3)).reshape(-1, 9)
-        err_y.at[idx].set(jnp.mean((model_y - model_qy)**2))
-        err_dy.at[idx].set(jnp.mean((model_dy - rotated_stress)**2))
-
+    err_y, err_dy = jax.vmap(check_observer)(observers)
     return jnp.mean(err_y), jnp.mean(err_dy)
 
 
@@ -54,10 +51,10 @@ def random_rotations(key, n):
 # ============================================================================
 
 nodes_per_layer = 16
-number_hidden_layers = 2
+number_hidden_layers = 3
 activation_fct = jax.nn.softplus
 batch_size = 32
-number_training_steps = 50_000
+number_training_steps = 5_000
 weight_function = 1.0
 weight_gradient = 1.0
 load_path_weighting = True
@@ -172,11 +169,11 @@ plt.show()
 # ============================================================================
 # Evaluate model objectivity
 # ============================================================================
-number_observers = 1000
+number_observers = 100
 observers = random_rotations(keys[4], number_observers)
 
-err_inv_W, err_inv_P = evaluate_model_objectivity(model_inv_fin, observers, input_data)
 err_F_W, err_F_P = evaluate_model_objectivity(model_F_fin, observers, input_data)
+err_inv_W, err_inv_P = evaluate_model_objectivity(model_inv_fin, observers, input_data)
 
 
 print(f"Objectivity error for invariant based model (reference):")
