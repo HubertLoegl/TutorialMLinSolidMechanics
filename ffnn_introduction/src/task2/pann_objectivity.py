@@ -58,6 +58,7 @@ number_training_steps = 5_000
 weight_function = 1.0
 weight_gradient = 1.0
 load_path_weighting = True
+data_augmentation = True
 
 # model key
 key = jrandom.PRNGKey(time.time_ns())
@@ -206,6 +207,75 @@ test_err_F_W, test_err_F_P = evaluate_model_objectivity(model_F_fin, observers,
 print(f"Objectivity error for deformation gradient based model:")
 print(f"Error in W: {test_err_F_W}")
 print(f"Error in P: {test_err_F_P}")
+
+# ============================================================================
+# Data augmentation
+# ============================================================================
+if not data_augmentation:
+    exit()
+
+# new keys
+keys = jrandom.split(key, 3)
+# model creation 1
+# model training 2
+# random observer generation 0
+
+number_cal_observers = 100
+cal_observers = random_rotations(keys[0], number_cal_observers)
+
+obj_error = []
+augmented_input_data = [input_data]
+augmented_output_data = [output_data]
+augmented_output_grad = [output_grad]
+augmented_weights = [sample_weights_combined]
+
+for i in range(number_cal_observers):
+    rotated_input = (cal_observers[i] @ input_data.reshape(-1,3,3)).reshape(-1,9)
+    rotated_grad = (cal_observers[i] @ input_data.reshape(-1,3,3)).reshape(-1,9)
+    augmented_input_data.append(rotated_input)
+    augmented_output_data.append(output_data)
+    augmented_output_grad.append(rotated_grad)
+    augmented_weights.append(sample_weights_combined)
+
+augmented_input_data = jnp.asarray(jnp.concatenate(augmented_input_data, axis=0))
+augmented_output_data = jnp.asarray(jnp.concatenate(augmented_output_data, axis=0))
+augmented_output_grad = jnp.asarray(jnp.concatenate(augmented_output_grad, axis=0))
+augmented_weights = jnp.asarray(jnp.concatenate(augmented_weights, axis=0))
+
+model_aug_F = Sobolev(PANN(nodes_per_layer, number_hidden_layers, activation_fct, inv_set="deformation grad",key=keys[1]))
+
+# ============================================================================
+# Train model F
+# ============================================================================
+t1 = datetime.datetime.now()
+print(f"\nStarting training at: {t1}")
+
+
+model_aug_F, history = klax.fit(model_aug_F,
+                    (augmented_input_data, (augmented_output_data, augmented_output_grad, augmented_weights)),
+                    batch_size=batch_size,
+                    steps=number_training_steps,
+                    loss_fn=WeightedSobolevMSE(weight_function, weight_gradient),
+                    key= keys[2])
+
+t2 = datetime.datetime.now()
+print(f"Training completed at: {t2}")
+print(f"It took {t2 - t1} (sec) to calibrate the new model")
+
+# Plot training history
+history.plot()
+
+# Finalize model
+model_aug_F_fin = klax.finalize(model_aug_F)
+
+
+test_err_F_W, test_err_F_P = evaluate_model_objectivity(model_aug_F_fin, observers,
+                                                        jnp.concatenate(all_test_deformation_grad, axis=0))
+
+print(f"Objectivity error on rotated test data for deformation gradient based model:")
+print(f"Error in W: {test_err_F_W}")
+print(f"Error in P: {test_err_F_P}")
+
 
 
 # thermodynamic consistency - due to hyperelastic potential
