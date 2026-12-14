@@ -6,7 +6,7 @@ plt.rcParams.update({'font.size': 14})
 # objectivity errors over training steps (see pann_objectivity.py):
 # column 0: error in W, column 1: error in P (deformation-gradient-based model, rotated test data)
 # note: files are saved every 25 steps, so the latest available is test_error_W_P_175.txt
-data = np.loadtxt("test_error_W_P_175.txt")
+data = np.loadtxt("test_error_W_P.txt")
 steps = np.arange(data.shape[0])
 error_W = data[:, 0]
 error_P = data[:, 1]
