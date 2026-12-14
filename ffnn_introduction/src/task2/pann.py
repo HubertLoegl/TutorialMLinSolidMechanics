@@ -21,12 +21,12 @@ number_hidden_layers = 2
 activation_fct = jax.nn.softplus
 batch_size = 32
 number_training_steps = 30_000
-weight_function = 0.0
+weight_function = 1.0
 weight_gradient = 1.0
 load_path_weighting = True
 
 # calibration data files
-file = ("uniaxial", "biaxial", "pure_shear")
+file = ("pure_shear",)
 
 # model key
 key = jrandom.PRNGKey(time.time_ns())
@@ -111,62 +111,62 @@ marker_size = 30 # 18
 marker = ["o", "^","s", "P"]
 take_every = 4
 
-# fig, axes = plt.subplots(3,3,figsize=(15,14), squeeze=False,constrained_layout=True)
+fig, axes = plt.subplots(3,3,figsize=(15,14), squeeze=False,constrained_layout=True)
 fig_energy, axes_energy = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
-fig1, ax1 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
-fig2, ax2 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
-axes = [ax1, ax2]
+# fig1, ax1 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
+# fig2, ax2 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
+# axes = [ax1, ax2]
 
 for idx,f in enumerate(file):
     model_energy_density, model_stress = jax.vmap(model)(all_deformation_grad[idx])
-    for k,(i,j) in enumerate(components):
-        ax = axes[k]
-        ax.scatter(
-            all_deformation_grad[idx][:, 3 * i + j][::take_every],
-            all_stress[idx][:, 3 * i + j][::take_every],
-            label=f"{f}-calibration",
-            s=marker_size,
-            marker=marker[0],
-            color=colors_calibration[idx]
-        )
-        ax.scatter(
-            all_deformation_grad[idx][:, 3 * i + j][::take_every],
-            model_stress[:, 3 * i + j][::take_every],
-            label=f"{f}-model",
-            s=marker_size,
-            marker=marker[1+ idx],
-            facecolors='none',
-            color=colors_test[idx]
-        )
-        ax.set_xlabel(r"deformation gradient $F$")
-        ax.set_ylabel(r"stress $P$")
-        ax.set_title(f"({i + 1},{j + 1})-direction")
-        ax.legend()
+    # for k,(i,j) in enumerate(components):
+    #     ax = axes[k]
+    #     ax.scatter(
+    #         all_deformation_grad[idx][:, 3 * i + j][::take_every],
+    #         all_stress[idx][:, 3 * i + j][::take_every],
+    #         label=f"{f}-calibration",
+    #         s=marker_size,
+    #         marker=marker[0],
+    #         color=colors_calibration[idx]
+    #     )
+    #     ax.scatter(
+    #         all_deformation_grad[idx][:, 3 * i + j][::take_every],
+    #         model_stress[:, 3 * i + j][::take_every],
+    #         label=f"{f}-model",
+    #         s=marker_size,
+    #         marker=marker[1+ idx],
+    #         facecolors='none',
+    #         color=colors_test[idx]
+    #     )
+    #     ax.set_xlabel(r"deformation gradient $F$")
+    #     ax.set_ylabel(r"stress $P$")
+    #     ax.set_title(f"({i + 1},{j + 1})-direction")
+    #     ax.legend()
 
-    # for i in range(3):
-    #     for j in range(3):
-    #         ax = axes[i,j]
-    #         ax.scatter(
-    #             all_deformation_grad[idx][:, 3*i+j][::take_every],
-    #             all_stress[idx][:,3*i+j][::take_every],
-    #             label=f"{f}-calibration",
-    #             s=marker_size,
-    #             marker=marker[0],
-    #             color = colors_calibration[idx]
-    #         )
-    #         ax.scatter(
-    #             all_deformation_grad[idx][:, 3*i+j][::take_every],
-    #             model_stress[:, 3*i+j][::take_every],
-    #             label=f"{f}-model",
-    #             s=marker_size,
-    #             marker=marker[1],
-    #             facecolors='none',
-    #             color=colors_test[idx]
-    #         )
-    #         ax.set_xlabel(r"deformation gradient $F$")
-    #         ax.set_ylabel(r"stress $P$")
-    #         ax.set_title(f"({i+1},{j+1})")
-    #         ax.legend()
+    for i in range(3):
+        for j in range(3):
+            ax = axes[i,j]
+            ax.scatter(
+                all_deformation_grad[idx][:, 3*i+j][::take_every],
+                all_stress[idx][:,3*i+j][::take_every],
+                label=f"{f}-calibration",
+                s=marker_size,
+                marker=marker[0],
+                color = colors_calibration[idx]
+            )
+            ax.scatter(
+                all_deformation_grad[idx][:, 3*i+j][::take_every],
+                model_stress[:, 3*i+j][::take_every],
+                label=f"{f}-model",
+                s=marker_size,
+                marker=marker[1],
+                facecolors='none',
+                color=colors_test[idx]
+            )
+            ax.set_xlabel(r"deformation gradient $F$")
+            ax.set_ylabel(r"stress $P$")
+            ax.set_title(f"({i+1},{j+1})")
+            ax.legend()
 
     # compare strain energy density
     F = all_deformation_grad[idx].reshape(-1,3,3)
@@ -204,63 +204,64 @@ for file in test_files:
 
 
 
-# fig, axes_test = plt.subplots(3,3,figsize=(15,14), squeeze=False,constrained_layout=True)
+fig, axes_test = plt.subplots(3,3,figsize=(15,14), squeeze=False,constrained_layout=True)
 fig_energy, axes_test_energy = plt.subplots(figsize=(8, 4.5), constrained_layout=True)
 
-fig3, ax3 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
-fig4, ax4 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
-axes_test = [ax3, ax4]
+# fig3, ax3 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
+# fig4, ax4 = plt.subplots( figsize=(8, 4.5), constrained_layout=True)
+# axes_test = [ax3, ax4]
 
 marker_test = [["o", "^"], ["s", "D"]]
 for idx,f in enumerate(test_files):
     model_energy_density, model_stress = jax.vmap(model)(all_test_deformation_grad[idx])
-    for k, (i,j) in enumerate(components):
-        ax = axes_test[k]
-        ax.scatter(
-            all_test_deformation_grad[idx][:, 3 * i + j][::take_every],
-            all_test_stress_data[idx][:, 3 * i + j][::take_every],
-            label=f"{f}-expected",
-            s=marker_size,
-            marker=marker_test[idx][0],
-            color=colors_calibration[idx]
-        )
-        ax.scatter(
-            all_test_deformation_grad[idx][:, 3 * i + j][::take_every],
-            model_stress[:, 3 * i + j][::take_every],
-            label=f"{f}-model",
-            s=marker_size,
-            marker=marker_test[idx][1],
-            facecolors='none',
-            color=colors_test[idx]
-        )
-        ax.set_xlabel(r"deformation gradient $F$")
-        ax.set_ylabel(r"stress $P$")
-        ax.set_title(f"({i + 1},{j + 1})-direction")
-        ax.legend()
-    # for i in range(3):
-    #     for j in range(3):
-    #         ax = axes_test[i,j]
-    #         ax.scatter(
-    #             all_test_deformation_grad[idx][:, 3*i+j][::take_every],
-    #             all_test_stress_data[idx][:,3*i+j][::take_every],
-    #             label=f"{f}-expected",
-    #             s=marker_size,
-    #             marker=marker_test[idx][0],
-    #             color = colors_calibration[idx]
-    #         )
-    #         ax.scatter(
-    #             all_test_deformation_grad[idx][:, 3*i+j][::take_every],
-    #             model_stress[:, 3*i+j][::take_every],
-    #             label=f"{f}-model",
-    #             s=marker_size,
-    #             marker=marker_test[idx][1],
-    #             facecolors='none',
-    #             color=colors_test[idx]
-    #         )
-    #         ax.set_xlabel(r"deformation gradient $F$")
-    #         ax.set_ylabel(r"stress $P$")
-    #         ax.set_title(f"({i+1},{j+1})-direction")
-    #         ax.legend()
+    # for k, (i,j) in enumerate(components):
+    #     ax = axes_test[k]
+    #     ax.scatter(
+    #         all_test_deformation_grad[idx][:, 3 * i + j][::take_every],
+    #         all_test_stress_data[idx][:, 3 * i + j][::take_every],
+    #         label=f"{f}-expected",
+    #         s=marker_size,
+    #         marker=marker_test[idx][0],
+    #         color=colors_calibration[idx]
+    #     )
+    #     ax.scatter(
+    #         all_test_deformation_grad[idx][:, 3 * i + j][::take_every],
+    #         model_stress[:, 3 * i + j][::take_every],
+    #         label=f"{f}-model",
+    #         s=marker_size,
+    #         marker=marker_test[idx][1],
+    #         facecolors='none',
+    #         color=colors_test[idx]
+    #     )
+    #     ax.set_xlabel(r"deformation gradient $F$")
+    #     ax.set_ylabel(r"stress $P$")
+    #     ax.set_title(f"({i + 1},{j + 1})-direction")
+    #     ax.legend()
+
+    for i in range(3):
+        for j in range(3):
+            ax = axes_test[i,j]
+            ax.scatter(
+                all_test_deformation_grad[idx][:, 3*i+j][::take_every],
+                all_test_stress_data[idx][:,3*i+j][::take_every],
+                label=f"{f}-expected",
+                s=marker_size,
+                marker=marker_test[idx][0],
+                color = colors_calibration[idx]
+            )
+            ax.scatter(
+                all_test_deformation_grad[idx][:, 3*i+j][::take_every],
+                model_stress[:, 3*i+j][::take_every],
+                label=f"{f}-model",
+                s=marker_size,
+                marker=marker_test[idx][1],
+                facecolors='none',
+                color=colors_test[idx]
+            )
+            ax.set_xlabel(r"deformation gradient $F$")
+            ax.set_ylabel(r"stress $P$")
+            ax.set_title(f"({i+1},{j+1})-direction")
+            ax.legend()
 
     # compare strain energy density
     F = all_test_deformation_grad[idx].reshape(-1,3,3)

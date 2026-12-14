@@ -1,38 +1,45 @@
+import numpy as np
 import matplotlib.pyplot as plt
 from data_import import read_metamaterial_data, METAMATERIAL_DIR
-import jax.numpy as jnp
 
 CELL = "BCC"
 
 files = ("uniaxial", "biaxial", "planar", "shear", "volumetric", "test1", "test2", "test3")
-files = ("uniaxial","shear",)
+# files = ("uniaxial", "shear",)
 
-paths = tuple(METAMATERIAL_DIR / f"{CELL}_{f}.txt" for f in files)
+paths = [METAMATERIAL_DIR / f"{CELL}_{f}.txt" for f in files]
 
-components = [(0, 0), (0, 1), (0,2), (1,0), (1, 1), (1,2), (2,0), (2,1), (2, 2), ]
+# Okabe-Ito palette: one color per load path
+okabe_ito = ['#E69F00', '#56B4E9', '#009E73', '#F0E442',
+             '#0072B2', '#D55E00', '#CC79A7', '#000000']
+plt.rcParams['axes.prop_cycle'] = plt.cycler(color=okabe_ito)
 
-fig, axes = plt.subplots(3, 3, figsize=(12, 12), constrained_layout=True)
+data = [read_metamaterial_data(p, is_path=True) for p in paths]  # (F, P, W) per load path
 
-for idx, path in enumerate(paths):
-    deformation_grad, pk_stress, energy_density = read_metamaterial_data(path, is_path=True)
+# cubic symmetry: the normal components plus one shear component suffice
+components = [(0, 0), (1, 1), (2, 2), (0, 1)]
 
-    # # STRAIN COMPUTATION:
-    # unity = jnp.broadcast_to(jnp.identity(deformation_grad.shape[1]), deformation_grad.shape)
-    # displacement = deformation_grad - unity
-    # strain = 0.5 * (displacement + jnp.transpose(displacement, axes=(0, 2, 1)))
-    # strain = deformation_grad
-    for i in range(3):
-        for j in range(3):
-            ax = axes[i, j]
-            ax.scatter(deformation_grad[:, i, j], pk_stress[:, i, j], label=f"{files[idx]} "+ rf"$P$ {i + 1,j + 1}")
+fig, axes = plt.subplots(2, 2, figsize=(10, 8), constrained_layout=True, sharex=True)
+for (i, j), ax in zip(components, axes.flat):
+    for name, (F, P, W) in zip(files, data):
+        ax.plot(F[:, i, j], P[:, i, j], lw=1, marker="o", ms=3, markevery=15, label=name)
+    ax.axhline(0, color="k", lw=0.5)
+    ax.set_yscale("symlog", linthresh=10)
+    ax.set_title(rf"$P_{{{i+1}{j+1}}}$ vs $F_{{{i+1}{j+1}}}$")
+    ax.set_xlabel(r"deformation gradient $F$")
+    ax.set_ylabel(r"stress $P$")
+    ax.grid()
+handles, labels = axes.flat[0].get_legend_handles_labels()
+fig.legend(handles, labels, loc="outside right center", title="load path")
 
-for i in range(3):
-    for j in range(3):
-        ax = axes[i, j]
-        ax.set_title(rf"P {i + 1, j + 1}")
-        ax.set_xlabel(r"deformation gradient $F$")
-        ax.grid()
-        ax.legend()
-        ax.set_ylabel(r"stress $P$")
+# energy density vs deformation magnitude (works for shear too, where F11 is constant)
+fig2, ax2 = plt.subplots(figsize=(7, 5), constrained_layout=True)
+for name, (F, P, W) in zip(files, data):
+    ax2.plot(np.linalg.norm(F - np.eye(3), axis=(1, 2)), W,
+             lw=1, marker="o", ms=3, markevery=15, label=name)
+ax2.set_xlabel(r"$\|F - I\|$")
+ax2.set_ylabel(r"energy density $W$")
+ax2.grid()
+ax2.legend()
 
 plt.show()

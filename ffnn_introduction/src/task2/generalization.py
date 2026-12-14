@@ -44,8 +44,8 @@ def process_concentric_files(indices: jnp.ndarray):
 # ============================================================================
 input_dimension = 9
 output_dimension = 9
-nodes_per_layer = 16
-number_hidden_layers = 5
+nodes_per_layer = 8
+number_hidden_layers = 1
 activation_fct = jax.nn.softplus
 batch_size = 32
 number_training_steps = 80_000
@@ -184,6 +184,30 @@ for run in range(1):
         all_test_deformation_grad = all_deformation_grad[number_calibration_files:]
         all_test_energy_density = all_energy_density[number_calibration_files:]
 
+        # ============================================================================
+        # Compute test loss FFNN and PANN
+        # ============================================================================
+        # loss_fct= MSE()
+        loss_PANN = []
+        loss_FFNN = []
+        for idx in range(len(test_file_indices)):
+            _, PANN_stress = jax.vmap(model_PANN_fin)(all_test_deformation_grad[idx])
+            FFNN_stress = jax.vmap(model_FFNN_fin)(all_test_deformation_grad[idx])
+
+            err = jnp.asarray(PANN_stress) - all_test_stress_data[idx]
+            loss_PANN.append(jnp.linalg.norm(err) / jnp.linalg.norm(all_test_stress_data[idx]))
+
+            err = jnp.asarray(FFNN_stress) - all_test_stress_data[idx]
+            loss_FFNN.append(jnp.linalg.norm(err) / jnp.linalg.norm(all_test_stress_data[idx]))
+            # use relative error that can not have zero denominator!!!!
+
+        test_loss_FFNN.append(jnp.mean(jnp.asarray(loss_FFNN)))
+        test_loss_PANN.append(jnp.mean(jnp.asarray(loss_PANN)))
+        number_files.append(number_calibration_files)
+
+        print(f"Test loss (FFNN, PANN): {test_loss_FFNN}, {test_loss_PANN}")
+
+
         fig, axes_test = plt.subplots(3, 3, figsize=(15, 14), squeeze=False, constrained_layout=True)
 
         PANN_energy_density, PANN_stress = jax.vmap(model_PANN_fin)(all_test_deformation_grad[0])
@@ -230,32 +254,7 @@ for run in range(1):
                 # ax.set_title(f"{components[i * 3 + j]!s}")
                 ax.legend()
         plt.show()
-        # ============================================================================
-        # Compute test loss FFNN and PANN
-        # ============================================================================
-        # loss_fct= MSE()
-        loss_PANN = []
-        loss_FFNN = []
-        for idx in range(len(test_file_indices)):
-            _, PANN_stress = jax.vmap(model_PANN_fin)(all_test_deformation_grad[idx])
-            FFNN_stress = jax.vmap(model_FFNN_fin)(all_test_deformation_grad[idx])
 
-
-            err = jnp.asarray(PANN_stress) - all_test_stress_data[idx]
-            loss_PANN.append(jnp.linalg.norm(err) / jnp.linalg.norm(all_test_stress_data[idx]))
-
-
-
-
-            err = jnp.asarray(FFNN_stress) - all_test_stress_data[idx]
-            loss_FFNN.append(jnp.linalg.norm(err) / jnp.linalg.norm(all_test_stress_data[idx]))
-            # use relative error that can not have zero denominator!!!!
-
-        test_loss_FFNN.append(jnp.mean(jnp.asarray(loss_FFNN)))
-        test_loss_PANN.append(jnp.mean(jnp.asarray(loss_PANN)))
-        number_files.append(number_calibration_files)
-
-        print(f"Test loss (FFNN, PANN): {test_loss_FFNN}, {test_loss_PANN}")
         if test_loss_FFNN[-1] > 1e-1 or test_loss_PANN[-1] > 1e-1:
             # print("Test loss is too high, increase number of calibration files by 5")
             number_calibration_files += 2
