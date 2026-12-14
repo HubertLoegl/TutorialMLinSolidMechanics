@@ -67,7 +67,7 @@ weight_function = 1.0
 weight_gradient = 1.0
 load_path_weighting = True
 data_augmentation = True
-scaling_bool = True
+scaling_bool = False
 
 
 # model key
@@ -254,7 +254,7 @@ for i in range(number_cal_observers):
 
     for j in range(i):
         rotated_input = (cal_observers[j] @ input_data.reshape(-1,3,3)).reshape(-1,9)
-        rotated_grad = (cal_observers[j] @ input_data.reshape(-1,3,3)).reshape(-1,9)
+        rotated_grad = (cal_observers[j] @ output_grad.reshape(-1,3,3)).reshape(-1,9)
         augmented_input_data.append(rotated_input)
         augmented_output_data.append(output_data)
         augmented_output_grad.append(rotated_grad)
