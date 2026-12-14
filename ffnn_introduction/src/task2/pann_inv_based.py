@@ -25,6 +25,7 @@ number_training_steps = 30_000
 weight_function = 1.0
 weight_gradient = 1.0
 load_path_weighting = True
+scaling_bool = False
 
 # model key
 key = jrandom.PRNGKey(time.time_ns())
@@ -81,6 +82,17 @@ output_data = jnp.asarray(jnp.concat(all_energy_density, axis=0))
 output_grad = jnp.asarray(jnp.concat(all_stress, axis=0))
 
 # ============================================================================
+# Normalization
+# ============================================================================
+if scaling_bool:
+    frobenius_norms = jnp.sqrt(jnp.sum(jnp.square(output_grad.reshape(-1,3,3)), axis=(1, 2)))
+    w = jnp.sum(frobenius_norms) / output_grad.shape[0]
+    scaling = 1.0 / w
+else:
+    scaling = 1.0
+
+# normalization = scaling * jnp.ones((output_grad.shape[0],))
+# ============================================================================
 # Train PANN model
 # ============================================================================
 
@@ -89,7 +101,7 @@ print(f"\nStarting training at: {t1}")
 
 
 model, history = klax.fit(model,
-                    (input_data, (output_data, output_grad, sample_weights_combined)),
+                    (input_data, (scaling * output_data, scaling * output_grad, sample_weights_combined)),
                     batch_size=batch_size,
                     steps=number_training_steps,
                     loss_fn=WeightedSobolevMSE(weight_function, weight_gradient),
@@ -122,7 +134,8 @@ fig_energy, axes_energy = plt.subplots(1,2, figsize=(16, 9), constrained_layout=
 
 for idx,f in enumerate(calibration_files):
     model_energy_density, model_stress = jax.vmap(model_fin)(all_deformation_grad[idx])
-
+    model_stress = 1.0/scaling * model_stress
+    model_energy_density = 1.0 / scaling * model_energy_density
     for i in range(3):
         for j in range(3):
             ax = axes[i,j]
@@ -180,6 +193,8 @@ marker_test = [["o", "^"], ["s", "D"]]
 
 for idx,f in enumerate(test_files):
     model_energy_density, model_stress = jax.vmap(model_fin)(all_test_deformation_grad[idx])
+    model_stress = 1.0/scaling * model_stress
+    model_energy_density = 1.0 / scaling * model_energy_density
 
     for i in range(3):
         for j in range(3):
